@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer & Tweet Hub</title>
+    <meta name="description" content="Explore the latest Google Cloud BigQuery release notes, filter updates by category, and easily share features, issues, and announcements directly to X/Twitter.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Decorative background elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Navigation / Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" width="32" height="32">
+                        <path fill="url(#logoGradient)" d="M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M10,17H8V11H10V17M14,17H12V7H14V17M18,17H16V13H18V17Z" />
+                        <defs>
+                            <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#3b82f6" />
+                                <stop offset="100%" stop-color="#8b5cf6" />
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery <span>Release Hub</span></h1>
+                    <p>Track, filter, and share Google Cloud BigQuery updates</p>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <span id="cache-indicator" class="cache-badge">Loading...</span>
+                <button id="refresh-btn" class="btn btn-secondary btn-icon" title="Refresh Release Notes" aria-label="Refresh Release Notes">
+                    <svg class="icon spinner-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                    </svg>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Layout -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Panel: Release Notes Timeline -->
+            <section class="feed-section">
+                <!-- Search & Filters Card -->
+                <div class="control-panel glass">
+                    <div class="search-box">
+                        <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, UDFs, pricing)..." aria-label="Search release notes">
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label>Filter by Type:</label>
+                        <div class="filter-pills" id="filter-pills-container">
+                            <button class="pill active" data-filter="all">All</button>
+                            <button class="pill" data-filter="Feature">Features</button>
+                            <button class="pill" data-filter="Issue">Issues</button>
+                            <button class="pill" data-filter="Announcement">Announcements</button>
+                            <button class="pill" data-filter="Change">Changes</button>
+                            <button class="pill" data-filter="Breaking">Breaking</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feed Loader State -->
+                <div id="feed-loader" class="loader-container">
+                    <div class="pulse-loader"></div>
+                    <p>Fetching BigQuery Release Notes...</p>
+                </div>
+
+                <!-- Empty State -->
+                <div id="feed-empty" class="empty-state hidden">
+                    <svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    <h3>No Release Notes Found</h3>
+                    <p>Try adjusting your search query or filter criteria.</p>
+                </div>
+
+                <!-- Timeline Feed -->
+                <div id="timeline-feed" class="timeline-container">
+                    <!-- Dynamic updates loaded here -->
+                </div>
+            </section>
+
+            <!-- Right Panel: Tweet suite -->
+            <aside class="tweet-suite-section">
+                
+                <!-- Tweet drafting card -->
+                <div class="tweet-builder glass">
+                    <div class="suite-header">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" class="twitter-icon">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                        </svg>
+                        <h2>X / Tweet Assistant</h2>
+                    </div>
+
+                    <!-- Builder Empty State -->
+                    <div id="builder-empty" class="builder-empty-state">
+                        <div class="visual-indicator">
+                            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.042 21.672 13.684 16.6m0 0-2.51 2.225.569-9.47 5.227 7.917-3.286-.672ZM12 2.25V4.5m5.303.197-1.591 1.591M21.75 12h-2.25m-.197 5.303-1.591-1.591M12 21.75V19.5m-5.303-.197 1.591-1.591M2.25 12h2.25m-.197-5.303 1.591 1.591" />
+                            </svg>
+                        </div>
+                        <p>Select any specific update card on the left by clicking <strong>"Select for Tweet"</strong> to draft your tweet instantly.</p>
+                    </div>
+
+                    <!-- Builder Form (Hidden by default) -->
+                    <div id="builder-form" class="builder-form-content hidden">
+                        <!-- Twitter Card Mockup -->
+                        <div class="twitter-card-mockup">
+                            <div class="card-header">
+                                <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=80&q=80" alt="Avatar" class="user-avatar" id="tweet-avatar">
+                                <div class="user-info">
+                                    <div class="name-badge">
+                                        <span class="user-display-name">BigQuery Release Radar</span>
+                                        <span class="verified-badge" title="Verified Account">
+                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="#1d9bf0">
+                                                <path d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.17-2.9-.81-3.88-.99-.99-2.5-1.29-3.89-.83C14.68 2.63 13.44 1.75 12 1.75s-2.68.88-3.36 2.21c-1.4-.46-2.9-.16-3.89.83-.98.98-1.27 2.49-.81 3.88C2.63 9.32 1.75 10.56 1.75 12s.88 2.68 2.21 3.36c-.46 1.4-.16 2.9.83 3.89.98.98 2.49 1.27 3.88.81C9.32 21.37 10.56 22.25 12 22.25s2.68-.88 3.36-2.21c1.4.46 2.9.16 3.89-.83.98-.98 1.27-2.49.81-3.88 1.32-.68 2.2-1.92 2.2-3.34zm-11.71 4.25l-3.5-3.5 1.41-1.42 2.09 2.08 5.14-5.14 1.42 1.42-6.56 6.56z"/>
+                                            </svg>
+                                        </span>
+                                    </div>
+                                    <span class="user-handle">@BQReleaseRadar</span>
+                                </div>
+                            </div>
+                            
+                            <div class="tweet-content-area">
+                                <textarea id="tweet-textarea" rows="5" placeholder="What's happening?" aria-label="Tweet composer"></textarea>
+                            </div>
+
+                            <div class="card-footer">
+                                <div class="tweet-char-counter">
+                                    <svg class="progress-ring" width="36" height="36">
+                                        <circle class="progress-ring__circle-bg" stroke="#2f3336" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                        <circle class="progress-ring__circle" stroke="#1d9bf0" stroke-width="3" fill="transparent" r="14" cx="18" cy="18" id="counter-progress"/>
+                                    </svg>
+                                    <span id="char-count-num" class="char-count-text">280</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Editor Controls -->
+                        <div class="editor-controls">
+                            <div class="control-row">
+                                <span class="control-label">Include Hashtags:</span>
+                                <div class="tag-choices">
+                                    <button class="tag-btn active" data-tag="#BigQuery">#BigQuery</button>
+                                    <button class="tag-btn active" data-tag="#GoogleCloud">#GoogleCloud</button>
+                                    <button class="tag-btn" data-tag="#DataAnalytics">#DataAnalytics</button>
+                                </div>
+                            </div>
+                            
+                            <div class="control-row">
+                                <span class="control-label">Include URL Link:</span>
+                                <label class="switch-toggle">
+                                    <input type="checkbox" id="toggle-url" checked>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="action-buttons-group">
+                            <button id="btn-share-twitter" class="btn btn-primary btn-full">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                                </svg>
+                                <span>Share on X / Twitter</span>
+                            </button>
+                            <button id="btn-post-simulated" class="btn btn-tertiary btn-full">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                    <polyline points="7 3 7 8 15 8"></polyline>
+                                </svg>
+                                <span>Save to Simulated Feed</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulated Twitter Feed Section -->
+                <div class="simulated-timeline glass">
+                    <h3>Simulated X Feed</h3>
+                    <div id="simulated-feed-list" class="simulated-feed-container">
+                        <!-- Simulated posts appear here -->
+                        <div class="simulated-feed-empty">
+                            <p>No simulated tweets yet. Share a post above to see it appear in this live-mock feed!</p>
+                        </div>
+                    </div>
+                </div>
+
+            </aside>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="app-footer-bar">
+            <p>BigQuery Release Notes Explorer &copy; 2026. Data fetched dynamically from the <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">Official Google Cloud Feed</a>.</p>
+        </footer>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <span id="toast-message">Notification message</span>
+    </div>
+
+    <!-- Script File -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
