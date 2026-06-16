@@ -8,9 +8,10 @@ let activeTags = ['#BigQuery', '#GoogleCloud'];
 let includeUrl = true;
 
 // DOM Elements
-let refreshBtn, cacheIndicator, searchInput, filterPillsContainer, timelineFeed, feedLoader, feedEmpty;
+let refreshBtn, exportCsvBtn, cacheIndicator, searchInput, filterPillsContainer, timelineFeed, feedLoader, feedEmpty;
 let builderEmpty, builderForm, tweetTextarea, counterProgress, charCountNum, btnShareTwitter, btnPostSimulated;
 let simulatedFeedList, toggleUrl;
+
 
 // Initialize App
 document.addEventListener('DOMContentLoaded', () => {
@@ -22,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Cache DOM Elements
 function cacheDOM() {
     refreshBtn = document.getElementById('refresh-btn');
+    exportCsvBtn = document.getElementById('export-csv-btn');
     cacheIndicator = document.getElementById('cache-indicator');
     searchInput = document.getElementById('search-input');
     filterPillsContainer = document.getElementById('filter-pills-container');
@@ -42,6 +44,9 @@ function cacheDOM() {
 
 // Bind Event Listeners
 function bindEvents() {
+    // Export to CSV button click
+    exportCsvBtn.addEventListener('click', exportToCSV);
+
     // Refresh button click
     refreshBtn.addEventListener('click', () => {
         const spinner = refreshBtn.querySelector('.spinner-icon');
@@ -235,6 +240,37 @@ function renderFeed() {
             badge.className = `badge badge-${item.type.toLowerCase()}`;
             badge.textContent = item.type;
             
+            const actionContainer = document.createElement('div');
+            actionContainer.className = 'card-actions-wrapper';
+            
+            const copyBtn = document.createElement('button');
+            copyBtn.className = 'card-action-icon-btn copy-btn';
+            copyBtn.title = 'Copy text to clipboard';
+            copyBtn.innerHTML = `
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+            `;
+            
+            copyBtn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                navigator.clipboard.writeText(item.text).then(() => {
+                    showToast("Copied text to clipboard!");
+                    const origSVG = copyBtn.innerHTML;
+                    copyBtn.innerHTML = `
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    `;
+                    setTimeout(() => {
+                        copyBtn.innerHTML = origSVG;
+                    }, 2000);
+                }).catch(err => {
+                    showToast("Failed to copy: " + err);
+                });
+            });
+            
             const selectHint = document.createElement('span');
             selectHint.className = 'card-select-hint';
             selectHint.innerHTML = `
@@ -244,8 +280,11 @@ function renderFeed() {
                 <span>Select for Tweet</span>
             `;
             
+            actionContainer.appendChild(copyBtn);
+            actionContainer.appendChild(selectHint);
+            
             cardTop.appendChild(badge);
-            cardTop.appendChild(selectHint);
+            cardTop.appendChild(actionContainer);
             
             const cardBody = document.createElement('div');
             cardBody.className = 'card-body';
@@ -489,3 +528,44 @@ function showToast(message) {
         toast.classList.add('hidden');
     }, 3000);
 }
+
+// Export current filtered notes to CSV
+function exportToCSV() {
+    if (filteredNotes.length === 0) {
+        showToast("No release notes found to export.");
+        return;
+    }
+    
+    // CSV headers
+    let csvRows = ["Date,Type,Description,Link"];
+    
+    // Build rows
+    filteredNotes.forEach(day => {
+        day.items.forEach(item => {
+            const cleanDate = `"${day.date.replace(/"/g, '""')}"`;
+            const cleanType = `"${item.type.replace(/"/g, '""')}"`;
+            const cleanText = `"${item.text.replace(/"/g, '""')}"`;
+            const cleanLink = `"${day.link.replace(/"/g, '""')}"`;
+            
+            csvRows.push(`${cleanDate},${cleanType},${cleanText},${cleanLink}`);
+        });
+    });
+    
+    const csvString = csvRows.join("\n");
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    
+    const filterName = activeFilter === 'all' ? 'all' : activeFilter.toLowerCase();
+    link.setAttribute("download", `bigquery_release_notes_${filterName}.csv`);
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    showToast("CSV export downloaded!");
+}
+
